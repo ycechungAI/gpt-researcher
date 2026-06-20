@@ -50,7 +50,10 @@ def _preprocess_images_for_pdf(text: str) -> str:
         
         # Convert /outputs/... to absolute path
         if url.startswith("/outputs/"):
-            abs_path = os.path.join(base_path, url.lstrip("/"))
+            outputs_path = os.path.abspath(os.path.join(base_path, "outputs"))
+            abs_path = os.path.abspath(os.path.join(base_path, url.lstrip("/")))
+            if os.path.commonpath([outputs_path, abs_path]) != outputs_path:
+                return match.group(0)
             return f"![{alt_text}]({abs_path})"
         return match.group(0)
     

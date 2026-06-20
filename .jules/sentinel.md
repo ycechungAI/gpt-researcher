@@ -14,3 +14,8 @@
 **Vulnerability:** Arbitrary file write and deletion vulnerabilities in `handle_file_upload` and `handle_file_deletion` via path traversal and unsafe filename handling.
 **Learning:** `os.path.basename` does not reliably strip path traversal attacks depending on the input, and user-provided filenames must be strictly validated.
 **Prevention:** Always use a `secure_filename` function to sanitize filenames (removing traversals, null bytes, reserved names) and a `validate_file_path` function using `os.path.commonpath` to ensure the final resolved path stays within the intended base directory.
+
+## 2024-05-24 - SSRF and Path Traversal in Image Preprocessing
+**Vulnerability:** In `backend/utils.py`, the function `_preprocess_images_for_pdf` suffered from a path traversal vulnerability. It parsed markdown images from URLs like `![alt](/outputs/...)` and blindly joined the `base_path` with the user-controlled path (after stripping leading slashes). An attacker could provide a malicious URL like `![alt](/outputs/../../etc/passwd)` which resolved directly to sensitive files like `/etc/passwd`. Because `weasyprint` evaluates these paths to generate PDFs, this could result in Server-Side Request Forgery (SSRF) or local file inclusion/disclosure.
+**Learning:** Even when reading or constructing strings (and not just doing standard file I/O operations), combining paths without strictly validating that the final absolute path lies within the intended directory can lead to path traversal and information leakage.
+**Prevention:** Always use `os.path.abspath` to resolve the full path and strictly verify that it resides within the intended directory using `os.path.commonpath([base_dir, target_path]) == base_dir`.
